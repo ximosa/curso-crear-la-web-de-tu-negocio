@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ximosa.github.io/curso-crear-la-web-de-tu-negocio/sitemap.xml

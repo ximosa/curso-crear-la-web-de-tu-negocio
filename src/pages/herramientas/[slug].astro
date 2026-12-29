@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import StructureGenerator from '../../components/tools/StructureGenerator.astro';
+import ValuePropGenerator from '../../components/tools/ValuePropGenerator.astro';
+import WebCopyGenerator from '../../components/tools/WebCopyGenerator.astro';
+import CtaLab from '../../components/tools/CtaLab.astro';
+import TrustEvaluator from '../../components/tools/TrustEvaluator.astro';
+import HomeSimulator from '../../components/tools/HomeSimulator.astro';
+import FormEvaluator from '../../components/tools/FormEvaluator.astro';
+import CommercialAudit from '../../components/tools/CommercialAudit.astro';
+import { withBase } from '../../lib/url';
+import { TOOLS } from '../../lib/tools-data';
+
+export function getStaticPaths() {
+  return TOOLS.map((tool) => ({
+    params: { slug: tool.slug },
+    props: { tool },
+  }));
+}
+
+const { tool } = Astro.props;
+---
+
+<BaseLayout
+  title={`${tool.title} · Herramientas Academia Webgae`}
+  description={tool.summary}
+  path={`/herramientas/${tool.slug}/`}
+>
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <nav aria-label="Ruta de navegación" class="text-xs text-[var(--color-ink-muted)]">
+      <a href={withBase('/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-2">Inicio</a>
+      <span class="mx-1.5" aria-hidden="true">/</span>
+      <a href={withBase('/herramientas/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-2">Herramientas</a>
+      <span class="mx-1.5" aria-hidden="true">/</span>
+      <span class="text-[var(--color-ink-secondary)]">{tool.shortTitle}</span>
+    </nav>
+
+    <header class="mt-5 max-w-3xl">
+      <p class="text-xs font-medium text-[var(--color-brand)]">
+        Herramienta {String(tool.order).padStart(2, '0')} · {tool.category} · {tool.duration}
+      </p>
+      <h1 class="mt-2 font-display text-3xl font-semibold text-[var(--color-ink)] sm:text-4xl">
+        {tool.title}
+      </h1>
+      <p class="mt-3 text-base text-[var(--color-ink-secondary)]">{tool.summary}</p>
+      <p class="mt-3 text-xs text-[var(--color-ink-muted)]">
+        Módulo relacionado:{' '}
+        <a href={withBase(`/modulos/${tool.relatedModule}/`)} class="font-medium text-[var(--color-brand)] underline underline-offset-2">
+          Ir a la lección
+        </a>
+      </p>
+    </header>
+
+    <div class="mt-8">
+      {tool.slug === 'generador-estructura-web' && <StructureGenerator />}
+      {tool.slug === 'generador-propuesta-valor' && <ValuePropGenerator />}
+      {tool.slug === 'generador-textos-web' && <WebCopyGenerator />}
+      {tool.slug === 'laboratorio-llamadas-accion' && <CtaLab />}
+      {tool.slug === 'evaluador-confianza' && <TrustEvaluator />}
+      {tool.slug === 'simulador-pagina-inicio' && <HomeSimulator />}
+      {tool.slug === 'evaluador-formularios' && <FormEvaluator />}
+      {tool.slug === 'auditoria-comercial-web' && <CommercialAudit />}
+    </div>
+
+    <div class="mt-10 border-t border-[var(--color-border)] pt-6 no-print">
+      <h2 class="text-sm font-semibold text-[var(--color-ink)]">Otras herramientas del curso</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {TOOLS.filter((t) => t.slug !== tool.slug).map((other) => (
+          <a
+            href={withBase(`/herramientas/${other.slug}/`)}
+            class="rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--color-ink-secondary)] hover:border-[var(--color-brand)] hover:text-[var(--color-brand)] transition-colors"
+          >
+            {other.shortTitle}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

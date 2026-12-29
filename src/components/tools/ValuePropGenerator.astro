@@ -1,0 +1,186 @@
+---
+// Herramienta 2: Generador de propuesta de valor (JS nativo)
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-valueprop>
+  <form id="vp-form" class="grid gap-5 sm:grid-cols-2" novalidate>
+    <div>
+      <label for="vp-business" class="block text-sm font-semibold text-[var(--color-ink)]">¿Qué hace tu negocio? *</label>
+      <input
+        id="vp-business"
+        type="text"
+        required
+        placeholder="Ej. Clínica de fisioterapia deportiva"
+        value="Clínica de fisioterapia deportiva"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      />
+    </div>
+    <div>
+      <label for="vp-client" class="block text-sm font-semibold text-[var(--color-ink)]">¿Quién es tu cliente ideal? *</label>
+      <input
+        id="vp-client"
+        type="text"
+        required
+        placeholder="Ej. corredores y personas activas en Valencia"
+        value="corredores y personas activas en Valencia"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      />
+    </div>
+    <div>
+      <label for="vp-problem" class="block text-sm font-semibold text-[var(--color-ink)]">¿Qué problema o meta resuelves? *</label>
+      <input
+        id="vp-problem"
+        type="text"
+        required
+        placeholder="Ej. volver a entrenar sin dolor y prevenir recaídas"
+        value="volver a entrenar sin dolor y prevenir recaídas"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      />
+    </div>
+    <div>
+      <label for="vp-diff" class="block text-sm font-semibold text-[var(--color-ink)]">¿Qué hecho real te diferencia? *</label>
+      <input
+        id="vp-diff"
+        type="text"
+        required
+        placeholder="Ej. valoración de 60 minutos y plan de ejercicios claro"
+        value="valoración de 60 minutos y plan de ejercicios claro"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      />
+    </div>
+
+    <div class="sm:col-span-2 flex flex-wrap items-center gap-3">
+      <button
+        type="submit"
+        class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] transition-colors"
+      >
+        Generar propuestas editables
+      </button>
+      <button
+        type="button"
+        id="vp-copy"
+        class="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] transition-colors"
+      >
+        Copiar propuesta elegida
+      </button>
+      <span id="vp-msg" class="text-sm text-[var(--color-ink-muted)]" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+
+  <div id="vp-error" class="mt-4 hidden rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger)]" role="alert"></div>
+
+  <div id="vp-results" class="mt-8 space-y-5 border-t border-[var(--color-border)] pt-6">
+    <div>
+      <h3 class="text-sm font-semibold text-[var(--color-ink)]">Tres enfoques distintos (haz clic en uno para pasarlo al editor)</h3>
+      <div id="vp-options" class="mt-3 grid gap-3 md:grid-cols-3"></div>
+    </div>
+
+    <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
+      <label for="vp-editable" class="block text-sm font-semibold text-[var(--color-ink)]">Tu propuesta de valor editable</label>
+      <textarea
+        id="vp-editable"
+        rows="4"
+        class="mt-2 w-full rounded-lg border border-[var(--color-border-strong)] bg-white p-3.5 text-sm leading-relaxed text-[var(--color-ink)]"
+      ></textarea>
+      <p id="vp-stats" class="mt-2 text-xs text-[var(--color-ink-muted)] tabular-nums"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('vp-form');
+  const errEl = document.getElementById('vp-error');
+  const optEl = document.getElementById('vp-options');
+  const editEl = document.getElementById('vp-editable');
+  const statsEl = document.getElementById('vp-stats');
+  const copyBtn = document.getElementById('vp-copy');
+  const msgEl = document.getElementById('vp-msg');
+
+  const vagueWords = ['innovador', 'lideres', 'líderes', 'mejor', '360', 'excelencia', 'sinergia', 'calidad y trato cercano', 'unico', 'único'];
+
+  function updateStats() {
+    const text = editEl.value.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const lower = text.toLowerCase();
+    const foundVague = vagueWords.filter((w) => lower.includes(w));
+    const tip = foundVague.length
+      ? ` · Atención: intenta concretar «${foundVague.join('», «')}».`
+      : words > 42
+        ? ' · Consejo: si lo acortas por debajo de 35 palabras se leerá mejor en portada.'
+        : ' · Longitud equilibrada para un bloque principal.';
+    statsEl.textContent = `${words} palabras · ${text.length} caracteres${tip}`;
+  }
+
+  function renderOptions() {
+    const b = document.getElementById('vp-business').value.trim();
+    const c = document.getElementById('vp-client').value.trim();
+    const p = document.getElementById('vp-problem').value.trim();
+    const d = document.getElementById('vp-diff').value.trim();
+
+    if (!b || !c || !p || !d) {
+      errEl.textContent = 'Completa los cuatro campos para construir una propuesta de valor clara.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+
+    const variants = [
+      {
+        label: 'Directa (para portada)',
+        text: `${b} para ${c}: te ayudamos a ${p}, con ${d}.`,
+      },
+      {
+        label: 'Enfocada en resultado',
+        text: `Ayudamos a ${c} a ${p}. En nuestra ${b.toLowerCase()} trabajamos con ${d}.`,
+      },
+      {
+        label: 'Cercana y clara',
+        text: `Si buscas ${p}, te acompañamos desde nuestra ${b.toLowerCase()} para ${c} mediante ${d}.`,
+      },
+    ];
+
+    optEl.innerHTML = '';
+    variants.forEach((v, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rounded-lg border border-[var(--color-border)] bg-white p-4 text-left hover:border-[var(--color-brand)] transition-colors';
+      btn.innerHTML = `<span class="block text-xs font-semibold text-[var(--color-brand)]">${v.label}</span><span class="mt-2 block text-sm leading-relaxed text-[var(--color-ink-secondary)]">${v.text}</span>`;
+      btn.addEventListener('click', () => {
+        editEl.value = v.text;
+        updateStats();
+        msgEl.textContent = `Aplicada versión «${v.label}».`;
+        setTimeout(() => (msgEl.textContent = ''), 2000);
+      });
+      optEl.appendChild(btn);
+      if (idx === 0 && !editEl.value.trim()) {
+        editEl.value = v.text;
+      }
+    });
+    if (!form.dataset.initialized) {
+      editEl.value = variants[0].text;
+      form.dataset.initialized = '1';
+    }
+    updateStats();
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    renderOptions();
+    editEl.value = `${document.getElementById('vp-business').value.trim()} para ${document.getElementById('vp-client').value.trim()}: te ayudamos a ${document.getElementById('vp-problem').value.trim()}, con ${document.getElementById('vp-diff').value.trim()}.`;
+    updateStats();
+  });
+
+  editEl.addEventListener('input', updateStats);
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(editEl.value.trim());
+      msgEl.textContent = 'Propuesta copiada.';
+    } catch {
+      msgEl.textContent = 'No se pudo copiar automáticamente.';
+    }
+    setTimeout(() => (msgEl.textContent = ''), 2500);
+  });
+
+  renderOptions();
+</script>

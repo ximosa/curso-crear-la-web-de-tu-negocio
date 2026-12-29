@@ -1,0 +1,276 @@
+---
+// Herramienta 1: Generador de estructura web (JS nativo)
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-structure>
+  <form id="structure-form" class="grid gap-5 md:grid-cols-3" novalidate>
+    <div>
+      <label for="st-sector" class="block text-sm font-semibold text-[var(--color-ink)]">Sector del negocio</label>
+      <select
+        id="st-sector"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      >
+        <option value="restaurante">Restaurante / hostelería</option>
+        <option value="clinica">Clínica / salud y bienestar</option>
+        <option value="autonomo">Profesional independiente / consultoría</option>
+        <option value="servicios">Empresa de servicios locales (reformas, limpieza, etc.)</option>
+        <option value="comercio">Comercio local / tienda física</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="st-activity" class="block text-sm font-semibold text-[var(--color-ink)]">Objetivo principal</label>
+      <select
+        id="st-activity"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      >
+        <option value="presupuestos">Conseguir solicitudes de presupuesto</option>
+        <option value="reservas">Conseguir reservas o citas previas</option>
+        <option value="local">Atraer visitas al local físico</option>
+        <option value="tienda">Vender productos online</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="st-scope" class="block text-sm font-semibold text-[var(--color-ink)]">Tamaño inicial</label>
+      <select
+        id="st-scope"
+        class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm text-[var(--color-ink)]"
+      >
+        <option value="esencial">Esencial (5–6 páginas)</option>
+        <option value="completa">Completa (8–11 páginas)</option>
+      </select>
+    </div>
+
+    <div class="md:col-span-3 flex flex-wrap items-center gap-3 pt-1">
+      <label class="inline-flex items-center gap-2 text-sm text-[var(--color-ink-secondary)] cursor-pointer">
+        <input type="checkbox" id="st-legal" checked class="h-4 w-4 accent-[var(--color-brand)]" />
+        Incluir enlaces legales habituales en España (pie de página)
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm text-[var(--color-ink-secondary)] cursor-pointer">
+        <input type="checkbox" id="st-blog" class="h-4 w-4 accent-[var(--color-brand)]" />
+        Añadir sección de guías o blog
+      </label>
+    </div>
+
+    <div class="md:col-span-3 flex flex-wrap gap-3">
+      <button
+        type="submit"
+        class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] transition-colors"
+      >
+        Generar estructura recomendada
+      </button>
+      <button
+        type="button"
+        id="st-copy-btn"
+        class="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] transition-colors"
+      >
+        Copiar en formato Markdown
+      </button>
+      <span id="st-status" class="self-center text-sm text-[var(--color-ok)]" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+
+  <div id="st-output" class="mt-8 border-t border-[var(--color-border)] pt-6"></div>
+</div>
+
+<script>
+  const sectorMaps = {
+    restaurante: {
+      label: 'Restaurante / hostelería',
+      pages: [
+        { name: 'Inicio', url: '/', role: 'Propuesta gastronómica, horarios, fotos reales del local y botón de reserva.', level: 'Menú principal' },
+        { name: 'Carta y menús', url: '/carta/', role: 'Platos, precios actualizados, alérgenos y menús de grupo o temporada.', level: 'Menú principal' },
+        { name: 'Reservas', url: '/reservas/', role: 'Formulario o widget de reserva rápida con confirmación y política de grupos.', level: 'Menú principal' },
+        { name: 'Nuestra cocina', url: '/nosotros/', role: 'Historia breve, equipo, origen del producto y filosofía real.', level: 'Menú principal' },
+        { name: 'Contacto y ubicación', url: '/contacto/', role: 'Dirección, mapa, teléfono pulsable, transporte y horarios.', level: 'Menú principal' },
+      ],
+      extra: [
+        { name: 'Grupos y eventos', url: '/eventos/', role: 'Menús cerrados para celebraciones y comidas de empresa.', level: 'Secundario' },
+        { name: 'Preguntas frecuentes', url: '/preguntas-frecuentes/', role: 'Alergias, tronas, mascotas, terraza y cancelaciones.', level: 'Pie de página' },
+      ],
+      homeSections: ['Bloque principal con foto real + Reservar mesa', 'Resumen de horario y ubicación', 'Platos destacados y acceso a la carta', 'Experiencia del espacio y opiniones reales de Google', 'Mapa y cierre con llamada a la acción'],
+    },
+    clinica: {
+      label: 'Clínica / salud y bienestar',
+      pages: [
+        { name: 'Inicio', url: '/', role: 'Especialidad principal, zona, equipo y botón de cita previa.', level: 'Menú principal' },
+        { name: 'Tratamientos', url: '/tratamientos/', role: 'Índice claro con enlaces a cada especialidad o terapia.', level: 'Menú principal' },
+        { name: 'Equipo', url: '/equipo/', role: 'Fotos reales, nombre, titulación y colegiación verificable.', level: 'Menú principal' },
+        { name: 'Instalaciones y FAQ', url: '/preguntas-frecuentes/', role: 'Primera consulta, mutuas/seguros, duración y cancelaciones.', level: 'Menú principal' },
+        { name: 'Contacto / Pedir cita', url: '/contacto/', role: 'Dirección, teléfono pulsable, horario y formulario de cita.', level: 'Menú principal' },
+      ],
+      extra: [
+        { name: 'Tratamiento individual 1', url: '/tratamientos/especialidad-1/', role: 'Detalle del problema, sesión, duración y cita directa.', level: 'Submenú' },
+        { name: 'Tratamiento individual 2', url: '/tratamientos/especialidad-2/', role: 'Enfoque específico, dudas y pruebas autorizadas.', level: 'Submenú' },
+        { name: 'Tratamiento individual 3', url: '/tratamientos/especialidad-3/', role: 'Beneficios claros y enlace a reserva.', level: 'Submenú' },
+      ],
+      homeSections: ['Titular con especialidad + ciudad + Pedir cita', 'Tres datos clave de confianza (colegiación, horario, ubicación)', 'Especialidades principales enlazadas', 'Presentación breve del equipo real', 'Reseñas verificables y mapa con botón de cita'],
+    },
+    autonomo: {
+      label: 'Profesional independiente / consultoría',
+      pages: [
+        { name: 'Inicio', url: '/', role: 'A quién ayudas, qué problema resuelves y cómo empezar.', level: 'Menú principal' },
+        { name: 'Servicios', url: '/servicios/', role: 'Líneas de trabajo, entregables y orientación de inversión.', level: 'Menú principal' },
+        { name: 'Casos y proyectos', url: '/proyectos/', role: 'Trabajos reales con contexto, proceso y resultado observable.', level: 'Menú principal' },
+        { name: 'Sobre mí', url: '/sobre-mi/', role: 'Foto natural, trayectoria verificable y forma de trabajar.', level: 'Menú principal' },
+        { name: 'Contacto', url: '/contacto/', role: 'Formulario breve para primera reunión y correo profesional.', level: 'Menú principal' },
+      ],
+      extra: [
+        { name: 'Servicio principal', url: '/servicios/servicio-estrella/', role: 'Página dedicada con proceso en 3 pasos y FAQ.', level: 'Submenú' },
+        { name: 'Preguntas frecuentes', url: '/preguntas-frecuentes/', role: 'Forma de pago, plazos, reuniones online o presenciales.', level: 'Secundario' },
+      ],
+      homeSections: ['Propuesta de valor clara + Agendar llamada', 'Problemas frecuentes que resuelves', 'Servicios principales con enlace a detalle', 'Casos reales y testimonios autorizados', 'Breve presentación personal y cierre de contacto'],
+    },
+    servicios: {
+      label: 'Empresa de servicios locales',
+      pages: [
+        { name: 'Inicio', url: '/', role: 'Servicio, zona de actuación, garantías y solicitud de presupuesto.', level: 'Menú principal' },
+        { name: 'Servicios', url: '/servicios/', role: 'Catálogo claro con acceso a cada especialidad.', level: 'Menú principal' },
+        { name: 'Proyectos realizados', url: '/proyectos/', role: 'Fotografías propias del antes y después con breve ficha.', level: 'Menú principal' },
+        { name: 'Proceso y garantías', url: '/nosotros/', role: 'Cómo se presupuesta, plazos, materiales y equipo.', level: 'Menú principal' },
+        { name: 'Solicitar presupuesto', url: '/contacto/', role: 'Formulario ágil de 4–5 campos + teléfono pulsable.', level: 'Menú principal' },
+      ],
+      extra: [
+        { name: 'Servicio local 1', url: '/servicios/linea-1/', role: 'Alcance, criterios de presupuesto y fotos reales.', level: 'Submenú' },
+        { name: 'Servicio local 2', url: '/servicios/linea-2/', role: 'Beneficios, garantías y formulario directo.', level: 'Submenú' },
+        { name: 'Preguntas frecuentes', url: '/preguntas-frecuentes/', role: 'Desplazamientos, urgencias, licencias y pagos.', level: 'Secundario' },
+      ],
+      homeSections: ['Hero con servicio + zona + Solicitar presupuesto', 'Tres señales verificables (presupuesto cerrado, seguro, plazo)', 'Servicios principales', 'Proceso en 3 o 4 pasos', 'Galería de trabajos reales y opiniones', 'Cierre con teléfono y formulario breve'],
+    },
+    comercio: {
+      label: 'Comercio local / tienda física',
+      pages: [
+        { name: 'Inicio', url: '/', role: 'Qué vendes, qué te diferencia, horario y ubicación del local.', level: 'Menú principal' },
+        { name: 'Productos / Categorías', url: '/productos/', role: 'Muestra destacada de marcas, categorías o encargos.', level: 'Menú principal' },
+        { name: 'Servicios de tienda', url: '/servicios/', role: 'Asesoramiento, arreglos, pedidos por encargo o entrega local.', level: 'Menú principal' },
+        { name: 'Nuestra tienda', url: '/nosotros/', role: 'Historia breve, fotos del escaparate e interior, equipo.', level: 'Menú principal' },
+        { name: 'Dónde estamos', url: '/contacto/', role: 'Mapa, horario, teléfono, aparcamiento y WhatsApp si aplica.', level: 'Menú principal' },
+      ],
+      extra: [
+        { name: 'Preguntas frecuentes', url: '/preguntas-frecuentes/', role: 'Cambios, devoluciones, encargos y envíos locales.', level: 'Pie de página' },
+        { name: 'Ofertas o novedades', url: '/novedades/', role: 'Campañas de temporada o talleres presenciales.', level: 'Secundario' },
+      ],
+      homeSections: ['Hero con foto real de tienda + Cómo llegar', 'Horario destacado y contacto rápido', 'Categorías o productos estrella', 'Valor añadido del trato local', 'Opiniones reales de Google y mapa'],
+    },
+  };
+
+  const form = document.getElementById('structure-form');
+  const output = document.getElementById('st-output');
+  const copyBtn = document.getElementById('st-copy-btn');
+  const statusEl = document.getElementById('st-status');
+  let lastMarkdown = '';
+
+  function buildStructure() {
+    const sectorKey = document.getElementById('st-sector').value;
+    const activity = document.getElementById('st-activity').value;
+    const scope = document.getElementById('st-scope').value;
+    const includeLegal = document.getElementById('st-legal').checked;
+    const includeBlog = document.getElementById('st-blog').checked;
+
+    const base = sectorMaps[sectorKey];
+    const pages = [...base.pages];
+    if (scope === 'completa') pages.push(...base.extra);
+    if (activity === 'tienda' && !pages.some((p) => p.url.includes('tienda'))) {
+      pages.push({ name: 'Tienda online', url: '/tienda/', role: 'Catálogo filtrable, fichas de producto, carrito y condiciones de envío.', level: 'Menú principal' });
+      pages.push({ name: 'Envíos y devoluciones', url: '/envios-y-devoluciones/', role: 'Plazos reales, costes de porte y proceso de devolución.', level: 'Pie de página' });
+    }
+    if (includeBlog) {
+      pages.push({ name: 'Blog / Guías', url: '/blog/', role: 'Respuestas prácticas a dudas reales de tus clientes enlazadas a servicios.', level: 'Secundario' });
+    }
+    if (includeLegal) {
+      pages.push(
+        { name: 'Aviso legal', url: '/aviso-legal/', role: 'Identificación del titular (LSSI-CE cuando proceda).', level: 'Pie de página' },
+        { name: 'Política de privacidad', url: '/politica-de-privacidad/', role: 'Tratamiento de datos de formularios o reservas (RGPD).', level: 'Pie de página' },
+        { name: 'Política de cookies', url: '/politica-de-cookies/', role: 'Información y gestión de cookies no técnicas cuando proceda.', level: 'Pie de página' }
+      );
+    }
+
+    const ctaByActivity = {
+      presupuestos: 'Solicitar presupuesto',
+      reservas: 'Reservar cita o mesa',
+      local: 'Cómo llegar / Llamar ahora',
+      tienda: 'Ver catálogo / Comprar',
+    };
+
+    const cta = ctaByActivity[activity];
+
+    lastMarkdown = [
+      `# Arquitectura web recomendada — ${base.label}`,
+      `- **Llamada a la acción principal:** ${cta}`,
+      `- **Total de páginas propuestas:** ${pages.length}`,
+      '',
+      '## Mapa de páginas',
+      '| Página | URL | Nivel | Función |',
+      '| :--- | :--- | :--- | :--- |',
+      ...pages.map((p) => `| ${p.name} | \`${p.url}\` | ${p.level} | ${p.role} |`),
+      '',
+      '## Orden sugerido en la página de inicio',
+      ...base.homeSections.map((s, i) => `${i + 1}. ${s}`),
+    ].join('\n');
+
+    const rowsHtml = pages
+      .map(
+        (p) => `
+        <tr class="border-b border-[var(--color-border)] last:border-b-0">
+          <td class="py-3 pr-4 font-semibold text-[var(--color-ink)] whitespace-nowrap">${p.name}</td>
+          <td class="py-3 pr-4 font-mono text-xs text-[var(--color-brand)] whitespace-nowrap">${p.url}</td>
+          <td class="py-3 pr-4 text-xs text-[var(--color-ink-muted)] whitespace-nowrap">${p.level}</td>
+          <td class="py-3 text-sm text-[var(--color-ink-secondary)]">${p.role}</td>
+        </tr>`
+      )
+      .join('');
+
+    const sectionsHtml = base.homeSections
+      .map((s, i) => `<li class="flex gap-3 text-sm text-[var(--color-ink-secondary)]"><span class="font-mono text-xs font-medium text-[var(--color-brand)] tabular-nums pt-0.5">${String(i + 1).padStart(2, '0')}</span><span>${s}</span></li>`)
+      .join('');
+
+    output.innerHTML = `
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p class="text-xs font-medium text-[var(--color-brand)]">Resultado personalizado</p>
+          <h3 class="mt-0.5 font-display text-xl font-semibold text-[var(--color-ink)]">${base.label}</h3>
+        </div>
+        <p class="text-sm text-[var(--color-ink-muted)] tabular-nums">${pages.length} páginas · CTA principal: <strong class="text-[var(--color-ink)]">${cta}</strong></p>
+      </div>
+      <div class="mt-5 overflow-x-auto rounded-lg border border-[var(--color-border)]">
+        <table class="w-full min-w-[600px] border-collapse text-left text-sm">
+          <thead class="bg-[var(--color-surface-subtle)] text-xs font-semibold text-[var(--color-ink)]">
+            <tr>
+              <th class="py-2.5 px-3">Página</th>
+              <th class="py-2.5 px-3">URL</th>
+              <th class="py-2.5 px-3">Ubicación</th>
+              <th class="py-2.5 px-3">Función comercial</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--color-border)] [&>tr>td]:px-3">${rowsHtml}</tbody>
+        </table>
+      </div>
+      <div class="mt-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
+        <h4 class="text-sm font-semibold text-[var(--color-ink)]">Secuencia recomendada para la página de inicio</h4>
+        <ol class="mt-3 space-y-2">${sectionsHtml}</ol>
+      </div>
+      <p class="mt-4 text-xs text-[var(--color-ink-muted)]">Nota: los requisitos legales exactos dependen de tu actividad y de las herramientas que instales; consulta la AEPD y el BOE cuando corresponda.</p>
+    `;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    buildStructure();
+    statusEl.textContent = 'Estructura actualizada.';
+    setTimeout(() => (statusEl.textContent = ''), 2500);
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    if (!lastMarkdown) buildStructure();
+    try {
+      await navigator.clipboard.writeText(lastMarkdown);
+      statusEl.textContent = 'Copiado al portapapeles en Markdown.';
+    } catch {
+      statusEl.textContent = 'No se pudo copiar automáticamente; selecciona la tabla.';
+    }
+    setTimeout(() => (statusEl.textContent = ''), 3000);
+  });
+
+  buildStructure();
+</script>

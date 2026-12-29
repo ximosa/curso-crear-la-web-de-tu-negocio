@@ -1,0 +1,133 @@
+---
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SearchModal from '../components/SearchModal.astro';
+import { withBase, absoluteUrl, COURSE_META } from '../lib/url';
+
+interface Props {
+  title: string;
+  description?: string;
+  path?: string;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = COURSE_META.subtitle,
+  path = '/',
+  ogType = 'website',
+  jsonLd,
+} = Astro.props;
+
+const canonical = absoluteUrl(path, Astro.site);
+const ogImage = absoluteUrl('/images/hero-workspace.jpg', Astro.site);
+const fullTitle = title.includes(COURSE_META.brand)
+  ? title
+  : `${title} · ${COURSE_META.brand}`;
+
+const defaultJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Course',
+  name: COURSE_META.title,
+  description: COURSE_META.subtitle,
+  inLanguage: 'es-ES',
+  url: absoluteUrl('/', Astro.site),
+  provider: {
+    '@type': 'Organization',
+    name: COURSE_META.brand,
+    sameAs: COURSE_META.officialUrl,
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'EUR',
+    category: 'Gratis',
+  },
+};
+
+const structuredData = jsonLd ?? defaultJsonLd;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="icon" href={withBase('/favicon.ico')} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={COURSE_META.locale} />
+    <meta property="og:site_name" content={COURSE_META.brand} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Tipografías editoriales -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Datos estructurados JSON-LD -->
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </head>
+  <body class="bg-[var(--color-canvas)] text-[var(--color-ink)]">
+    <a
+      href="#contenido-principal"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[var(--color-brand)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+    >
+      Saltar al contenido principal
+    </a>
+
+    <SiteHeader />
+
+    <main id="contenido-principal" class="flex-1">
+      <slot />
+    </main>
+
+    <SiteFooter />
+    <SearchModal />
+
+    <!-- Sincronización ligera de botón principal según progreso en localStorage -->
+    <script define:vars={{ baseModulosUrl: withBase('/modulos/') }}>
+      try {
+        const raw = localStorage.getItem('webgae_curso_progress_v1');
+        if (raw) {
+          const data = JSON.parse(raw);
+          const completed = Array.isArray(data.completed) ? data.completed : [];
+          if (completed.length > 0 && data.lastVisited) {
+            const cta = document.querySelector('[data-header-cta]');
+            const ctaMobile = document.querySelector('[data-header-cta-mobile]');
+            const target = `${baseModulosUrl}${data.lastVisited}/`;
+            if (cta) {
+              cta.textContent = 'Continuar';
+              cta.setAttribute('href', target);
+            }
+            if (ctaMobile) {
+              ctaMobile.textContent = 'Continuar curso';
+              ctaMobile.setAttribute('href', target);
+            }
+          }
+        }
+      } catch {
+        // Fallback silencioso si el navegador restringe almacenamiento
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,128 @@
+---
+// Herramienta 8: Auditoría comercial web (cuestionario con puntuación orientativa y plan priorizado)
+const questions = [
+  { id: 'q1', area: 'Claridad', text: '¿En 5 segundos se entiende qué vendes, para quién y en qué zona trabajas?', tip: 'Reescribe el titular y subtítulo del bloque inicial con la fórmula servicio + cliente/zona + beneficio.' },
+  { id: 'q2', area: 'Estructura', text: '¿El menú principal tiene 5–6 enlaces claros con palabras que entiende cualquier cliente?', tip: 'Simplifica el menú superior y traslada páginas secundarias o legales al pie de página.' },
+  { id: 'q3', area: 'Servicios', text: '¿Tus servicios principales tienen explicación propia de qué incluyen, proceso y orientación de precio?', tip: 'Crea o amplía una página específica para cada servicio principal resolviendo las dudas habituales.' },
+  { id: 'q4', area: 'Confianza', text: '¿Muestras fotos reales, equipo o espacio, datos de contacto completos y reseñas verificables?', tip: 'Sustituye fotos genéricas por imágenes propias y añade enlace a tus reseñas auténticas en Google.' },
+  { id: 'q5', area: 'Conversión', text: '¿Hay una llamada a la acción coherente y un formulario breve que explica cuándo respondes?', tip: 'Usa un botón específico («Solicitar presupuesto» / «Reservar cita») y reduce el formulario a 3–5 campos.' },
+  { id: 'q6', area: 'SEO local', text: '¿Cada página tiene título y descripción propios alineados con Google Business Profile?', tip: 'Actualiza los metadatos de portada y servicios, y verifica coherencia de nombre, dirección y teléfono.' },
+  { id: 'q7', area: 'UX móvil', text: '¿La web se lee bien, carga rápido y permite pulsar el teléfono cómodamente desde el móvil?', tip: 'Comprime fotos pesadas, aumenta el tamaño de botones táctiles y revisa el contraste de texto.' },
+  { id: 'q8', area: 'Medición', text: '¿Tienes Search Console activo y un sistema de medición respetando el consentimiento cuando proceda?', tip: 'Da de alta el sitemap en Google Search Console y revisa mensualmente búsquedas y contactos reales.' },
+];
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-audit>
+  <form id="audit-form" class="space-y-4">
+    {questions.map((q, idx) => (
+      <fieldset class="rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-4" data-audit-q={q.id} data-area={q.area} data-tip={q.tip}>
+        <legend class="text-sm font-semibold text-[var(--color-ink)]">
+          <span class="font-mono text-xs text-[var(--color-brand)] mr-1.5">{String(idx + 1).padStart(2, '0')}</span>
+          {q.area}: {q.text}
+        </legend>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-medium text-[var(--color-ink-secondary)]">
+            <input type="radio" name={q.id} value="0" class="accent-[var(--color-brand)]" /> No (0)
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-medium text-[var(--color-ink-secondary)]">
+            <input type="radio" name={q.id} value="1" checked class="accent-[var(--color-brand)]" /> Parcial (1)
+          </label>
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-medium text-[var(--color-ink-secondary)]">
+            <input type="radio" name={q.id} value="2" class="accent-[var(--color-brand)]" /> Sí (2)
+          </label>
+        </div>
+      </fieldset>
+    ))}
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] transition-colors">
+        Calcular diagnóstico y plan priorizado
+      </button>
+      <button type="button" id="audit-print" class="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] transition-colors">
+        Imprimir / Guardar PDF
+      </button>
+    </div>
+  </form>
+
+  <div id="audit-result" class="mt-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-6"></div>
+</div>
+
+<script>
+  const form = document.getElementById('audit-form');
+  const resultEl = document.getElementById('audit-result');
+  const printBtn = document.getElementById('audit-print');
+
+  function runAudit() {
+    const sets = Array.from(form.querySelectorAll('[data-audit-q]'));
+    let total = 0;
+    const max = sets.length * 2;
+    const gaps = [];
+
+    sets.forEach((fs) => {
+      const checked = fs.querySelector('input[type="radio"]:checked');
+      const val = checked ? Number(checked.value) : 0;
+      total += val;
+      if (val < 2) {
+        gaps.push({
+          priority: val === 0 ? 'Alta' : 'Media',
+          area: fs.getAttribute('data-area'),
+          tip: fs.getAttribute('data-tip'),
+          val,
+        });
+      }
+    });
+
+    gaps.sort((a, b) => a.val - b.val);
+    const pct = Math.round((total / max) * 100);
+
+    let verdict = 'Necesita revisión estructural';
+    let vClass = 'text-[var(--color-danger)]';
+    if (pct >= 80) {
+      verdict = 'Base sólida orientada al cliente';
+      vClass = 'text-[var(--color-ok)]';
+    } else if (pct >= 50) {
+      verdict = 'Funcional, con oportunidades claras de mejora';
+      vClass = 'text-[var(--color-warn)]';
+    }
+
+    const listHtml = gaps.length
+      ? gaps
+          .map(
+            (g) => `<li class="rounded-lg border border-[var(--color-border)] bg-white p-3.5 text-sm">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-semibold ${g.priority === 'Alta' ? 'text-[var(--color-danger)]' : 'text-[var(--color-warn)]'}">Prioridad ${g.priority}</span>
+                <span aria-hidden="true">·</span>
+                <span class="font-medium text-[var(--color-ink-muted)]">${g.area}</span>
+              </div>
+              <p class="mt-1 text-sm text-[var(--color-ink-secondary)]">${g.tip}</p>
+            </li>`
+          )
+          .join('')
+      : '<li class="text-sm font-medium text-[var(--color-ok)]">Todas las áreas cumplen los criterios básicos. Mantén revisiones mensuales con datos reales.</li>';
+
+    resultEl.innerHTML = `
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p class="text-xs font-medium text-[var(--color-brand)]">Puntuación orientativa</p>
+          <h3 class="mt-1 font-display text-3xl font-semibold text-[var(--color-ink)] tabular-nums">${pct} / 100 <span class="text-base font-sans font-semibold ${vClass}">· ${verdict}</span></h3>
+        </div>
+        <p class="text-xs text-[var(--color-ink-muted)] tabular-nums">${total} de ${max} puntos posibles</p>
+      </div>
+      <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-border)]">
+        <div class="h-full rounded-full bg-[var(--color-brand)]" style="width:${pct}%"></div>
+      </div>
+      <h4 class="mt-5 text-sm font-semibold text-[var(--color-ink)]">Plan de mejoras priorizado</h4>
+      <ul class="mt-3 space-y-2.5">${listHtml}</ul>
+      <p class="mt-4 text-xs text-[var(--color-ink-muted)]">Aviso: esta puntuación es una guía didáctica de autoevaluación y no garantiza resultados comerciales concretos.</p>
+    `;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runAudit();
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  printBtn.addEventListener('click', () => window.print());
+  runAudit();
+</script>

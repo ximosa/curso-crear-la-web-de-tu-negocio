@@ -1,0 +1,153 @@
+---
+import { withBase } from '../lib/url';
+---
+
+<dialog
+  id="course-search-dialog"
+  aria-label="Buscador del curso"
+  class="m-auto w-[min(92vw,40rem)] rounded-xl border border-[var(--color-border)] bg-white p-0 text-[var(--color-ink)] shadow-xl backdrop:bg-slate-900/45"
+>
+  <div class="flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
+    <svg class="h-5 w-5 shrink-0 text-[var(--color-ink-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path stroke-linecap="round" d="m20 20-3.5-3.5" />
+    </svg>
+    <input
+      id="course-search-input"
+      type="search"
+      placeholder="Buscar módulos, conceptos, herramientas o recursos…"
+      autocomplete="off"
+      class="w-full bg-transparent py-1.5 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)] focus:outline-none"
+    />
+    <button
+      type="button"
+      id="course-search-close"
+      class="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] whitespace-nowrap shrink-0"
+    >
+      Cerrar
+    </button>
+  </div>
+  <div id="course-search-results" class="max-h-[60vh] overflow-y-auto p-3">
+    <p class="px-3 py-6 text-center text-sm text-[var(--color-ink-muted)]">
+      Escribe una palabra clave como «SEO local», «propuesta de valor», «formulario» o «Google Analytics».
+    </p>
+  </div>
+</dialog>
+
+<script define:vars={{ searchIndexUrl: withBase('/search-index.json') }}>
+  const dialog = document.getElementById('course-search-dialog');
+  const input = document.getElementById('course-search-input');
+  const closeBtn = document.getElementById('course-search-close');
+  const resultsEl = document.getElementById('course-search-results');
+
+  let indexCache = null;
+
+  async function loadIndex() {
+    if (indexCache) return indexCache;
+    try {
+      const res = await fetch(searchIndexUrl);
+      if (!res.ok) throw new Error('Error al cargar el índice');
+      indexCache = await res.json();
+      return indexCache;
+    } catch {
+      return [];
+    }
+  }
+
+  function normalize(str) {
+    return (str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function renderResults(items, query) {
+    if (!resultsEl) return;
+    if (!query.trim()) {
+      resultsEl.innerHTML =
+        '<p class="px-3 py-6 text-center text-sm text-[var(--color-ink-muted)]">Escribe una palabra clave como «SEO local», «propuesta de valor», «formulario» o «Google Analytics».</p>';
+      return;
+    }
+
+    const q = normalize(query);
+    const terms = q.split(/\s+/).filter(Boolean);
+
+    const matches = items
+      .map((item) => {
+        const haystackTitle = normalize(item.title);
+        const haystackBody = normalize(`${item.description} ${item.keywords || ''}`);
+        let score = 0;
+        for (const t of terms) {
+          if (haystackTitle.includes(t)) score += 5;
+          else if (haystackBody.includes(t)) score += 2;
+          else return null;
+        }
+        return { item, score };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12);
+
+    if (!matches.length) {
+      resultsEl.innerHTML =
+        `<p class="px-3 py-6 text-center text-sm text-[var(--color-ink-muted)]">No hay resultados para «${escapeHtml(query)}». Prueba con otro término.</p>`;
+      return;
+    }
+
+    resultsEl.innerHTML = matches
+      .map(
+        ({ item }) => `
+          <a href="${escapeHtml(item.url)}" class="block rounded-lg px-3 py-2.5 hover:bg-[var(--color-surface-subtle)] transition-colors">
+            <div class="flex items-center gap-2 text-xs text-[var(--color-ink-muted)]">
+              <span>${escapeHtml(item.kind)}</span>
+              ${item.meta ? `<span aria-hidden="true">·</span><span>${escapeHtml(item.meta)}</span>` : ''}
+            </div>
+            <div class="mt-0.5 text-sm font-semibold text-[var(--color-ink)]">${escapeHtml(item.title)}</div>
+            <div class="mt-0.5 text-xs text-[var(--color-ink-secondary)] line-clamp-2">${escapeHtml(item.description)}</div>
+          </a>
+        `
+      )
+      .join('');
+  }
+
+  async function openSearch() {
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    if (input) {
+      input.focus();
+      const items = await loadIndex();
+      if (input.value.trim()) renderResults(items, input.value);
+    }
+  }
+
+  document.querySelectorAll('[data-open-search]').forEach((trigger) => {
+    trigger.addEventListener('click', openSearch);
+  });
+
+  if (closeBtn && dialog) {
+    closeBtn.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+  }
+
+  if (input) {
+    input.addEventListener('input', async () => {
+      const items = await loadIndex();
+      renderResults(items, input.value);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+</script>

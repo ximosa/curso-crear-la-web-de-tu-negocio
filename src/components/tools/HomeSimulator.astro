@@ -1,0 +1,167 @@
+---
+// Herramienta 6: Simulador de página de inicio (reordenar secciones con botones accesibles)
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-homesim>
+  <div class="grid gap-8 lg:grid-cols-12">
+    <div class="lg:col-span-7">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-[var(--color-ink-secondary)]">Ordena las secciones de la portada usando los botones <strong>Subir</strong> y <strong>Bajar</strong> para evaluar la claridad del recorrido.</p>
+        <button type="button" id="hs-recommended" class="rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--color-brand)] hover:bg-[var(--color-brand-soft)] whitespace-nowrap">
+          Aplicar orden recomendado
+        </button>
+      </div>
+      <ol id="hs-list" class="mt-4 space-y-2.5"></ol>
+    </div>
+
+    <div class="lg:col-span-5">
+      <div class="sticky top-24 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
+        <p class="text-xs font-medium text-[var(--color-brand)]">Diagnóstico de la secuencia</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="hs-score" class="font-display text-4xl font-semibold text-[var(--color-ink)] tabular-nums">0/100</span>
+          <span id="hs-label" class="text-sm font-semibold"></span>
+        </div>
+        <ul id="hs-feedback" class="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--color-ink-secondary)]"></ul>
+        <button type="button" id="hs-shuffle" class="mt-5 rounded-lg border border-[var(--color-border)] bg-white px-4 py-2 text-xs font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)]">
+          Desordenar para practicar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const defaultOrder = [
+    { id: 'hero', title: 'Bloque principal (titular, subtítulo y CTA)', desc: 'Qué haces, para quién y primer botón de acción.' },
+    { id: 'confianza', title: 'Resumen de confianza rápida', desc: 'Tres hechos verificables: zona, horario o método.' },
+    { id: 'servicios', title: 'Servicios principales', desc: 'Accesos claros a cada servicio con su beneficio.' },
+    { id: 'proceso', title: 'Cómo trabajamos (3 pasos)', desc: 'Reduce la incertidumbre antes de contactar.' },
+    { id: 'pruebas', title: 'Testimonios y proyectos reales', desc: 'Demuestra experiencia con hechos verificables.' },
+    { id: 'faq', title: 'Preguntas frecuentes breves', desc: 'Resuelve las 3–4 dudas habituales antes de escribir.' },
+    { id: 'cierre', title: 'Cierre con llamada a la acción y contacto', desc: 'Botón final, teléfono pulsable y horario.' },
+  ];
+
+  const idealIndex = Object.fromEntries(defaultOrder.map((s, i) => [s.id, i]));
+  let current = [
+    defaultOrder[4],
+    defaultOrder[6],
+    defaultOrder[2],
+    defaultOrder[0],
+    defaultOrder[5],
+    defaultOrder[1],
+    defaultOrder[3],
+  ];
+
+  const listEl = document.getElementById('hs-list');
+  const scoreEl = document.getElementById('hs-score');
+  const labelEl = document.getElementById('hs-label');
+  const feedbackEl = document.getElementById('hs-feedback');
+
+  function evaluate() {
+    const pos = Object.fromEntries(current.map((s, i) => [s.id, i]));
+    const notes = [];
+    let score = 100;
+
+    if (pos.hero !== 0) {
+      score -= 30;
+      notes.push({ ok: false, text: 'El bloque principal debería ir primero: el visitante necesita entender en 5 segundos qué haces.' });
+    } else {
+      notes.push({ ok: true, text: 'Correcto: abres explicando tu oferta y la acción principal sin hacer scroll.' });
+    }
+
+    if (pos.cierre !== current.length - 1) {
+      score -= 18;
+      notes.push({ ok: false, text: 'Conviene cerrar la página con una llamada a la acción y los datos de contacto.' });
+    } else {
+      notes.push({ ok: true, text: 'Correcto: terminas invitando a contactar a quien ha leído todo.' });
+    }
+
+    if (pos.pruebas < pos.servicios && pos.servicios > pos.hero) {
+      score -= 15;
+      notes.push({ ok: false, text: 'Los testimonios suelen funcionar mejor después de presentar qué servicios ofreces.' });
+    }
+
+    if (pos.faq < pos.servicios) {
+      score -= 12;
+      notes.push({ ok: false, text: 'Responder preguntas frecuentes antes de explicar tus servicios puede resultar precipitado.' });
+    }
+
+    if (pos.confianza > 3) {
+      score -= 8;
+      notes.push({ ok: false, text: 'Sube el resumen de confianza más cerca del principio para respaldar tu titular.' });
+    }
+
+    // Penalización suave por distancia general al orden ideal
+    const dist = current.reduce((acc, s, i) => acc + Math.abs(i - idealIndex[s.id]), 0);
+    score = Math.max(15, Math.min(100, Math.round(score - dist * 1.5)));
+
+    scoreEl.textContent = `${score}/100`;
+    if (score >= 88) {
+      labelEl.textContent = 'Secuencia muy clara';
+      labelEl.className = 'text-sm font-semibold text-[var(--color-ok)]';
+    } else if (score >= 60) {
+      labelEl.textContent = 'Aceptable, pero mejorable';
+      labelEl.className = 'text-sm font-semibold text-[var(--color-warn)]';
+    } else {
+      labelEl.textContent = 'Recorrido confuso';
+      labelEl.className = 'text-sm font-semibold text-[var(--color-danger)]';
+    }
+
+    feedbackEl.innerHTML = notes
+      .map(
+        (n) => `<li class="rounded-lg border ${n.ok ? 'border-[var(--color-ok)]/25 bg-[var(--color-ok-soft)] text-[var(--color-ok)]' : 'border-[var(--color-warn)]/25 bg-[var(--color-warn-soft)] text-[var(--color-warn)]'} px-3 py-2 text-xs leading-relaxed">
+          <strong>${n.ok ? 'Acierto:' : 'Sugerencia:'}</strong> ${n.text}
+        </li>`
+      )
+      .join('');
+  }
+
+  function renderList() {
+    listEl.innerHTML = '';
+    current.forEach((item, index) => {
+      const li = document.createElement('li');
+      li.className = 'flex items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] px-4 py-3';
+      li.innerHTML = `
+        <div class="flex items-start gap-3 min-w-0">
+          <span class="font-mono text-xs font-medium text-[var(--color-brand)] tabular-nums pt-1">${String(index + 1).padStart(2, '0')}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-[var(--color-ink)]">${item.title}</div>
+            <div class="text-xs text-[var(--color-ink-muted)]">${item.desc}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-move="up" data-idx="${index}" ${index === 0 ? 'disabled' : ''} aria-label="Subir ${item.title}" class="rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] disabled:opacity-40 hover:bg-[var(--color-surface-subtle)]">Subir</button>
+          <button type="button" data-move="down" data-idx="${index}" ${index === current.length - 1 ? 'disabled' : ''} aria-label="Bajar ${item.title}" class="rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] disabled:opacity-40 hover:bg-[var(--color-surface-subtle)]">Bajar</button>
+        </div>
+      `;
+      listEl.appendChild(li);
+    });
+
+    listEl.querySelectorAll('[data-move]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-idx'));
+        const dir = btn.getAttribute('data-move');
+        const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if (swapIdx < 0 || swapIdx >= current.length) return;
+        const copy = [...current];
+        [copy[idx], copy[swapIdx]] = [copy[swapIdx], copy[idx]];
+        current = copy;
+        renderList();
+      });
+    });
+
+    evaluate();
+  }
+
+  document.getElementById('hs-recommended').addEventListener('click', () => {
+    current = [...defaultOrder];
+    renderList();
+  });
+
+  document.getElementById('hs-shuffle').addEventListener('click', () => {
+    current = [defaultOrder[3], defaultOrder[5], defaultOrder[1], defaultOrder[6], defaultOrder[0], defaultOrder[4], defaultOrder[2]];
+    renderList();
+  });
+
+  renderList();
+</script>

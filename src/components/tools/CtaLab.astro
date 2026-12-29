@@ -1,0 +1,156 @@
+---
+// Herramienta 4: Laboratorio de llamadas a la acción (comparador interactivo)
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-cta>
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="space-y-4">
+      <h3 class="text-sm font-semibold text-[var(--color-ink)]">Configura tu botón y contexto</h3>
+      <div>
+        <label for="cta-goal" class="block text-sm font-medium text-[var(--color-ink-secondary)]">Objetivo del visitante en esa pantalla</label>
+        <select id="cta-goal" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm">
+          <option value="presupuesto">Pedir presupuesto a medida</option>
+          <option value="cita">Reservar una cita o mesa</option>
+          <option value="urgente">Resolver una urgencia inmediata</option>
+          <option value="duda">Resolver una duda rápida antes de decidir</option>
+        </select>
+      </div>
+      <div>
+        <label for="cta-place" class="block text-sm font-medium text-[var(--color-ink-secondary)]">¿Dónde vas a colocarlo?</label>
+        <select id="cta-place" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm">
+          <option value="hero">Parte superior de la portada (hero)</option>
+          <option value="servicio">Después de explicar un servicio</option>
+          <option value="cierre">Final de la página</option>
+        </select>
+      </div>
+      <div>
+        <label for="cta-custom" class="block text-sm font-medium text-[var(--color-ink-secondary)]">Escribe el texto que estás pensando (opcional)</label>
+        <input
+          id="cta-custom"
+          type="text"
+          placeholder="Ej. Enviar, Haz clic aquí, Solicitar presupuesto..."
+          value="Enviar"
+          class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm"
+        />
+      </div>
+      <button
+        type="button"
+        id="cta-analyze"
+        class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] transition-colors"
+      >
+        Analizar y comparar opciones
+      </button>
+    </div>
+
+    <div id="cta-comparison" class="rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-5"></div>
+  </div>
+</div>
+
+<script>
+  const goalEl = document.getElementById('cta-goal');
+  const placeEl = document.getElementById('cta-place');
+  const customEl = document.getElementById('cta-custom');
+  const btnEl = document.getElementById('cta-analyze');
+  const outEl = document.getElementById('cta-comparison');
+
+  const recommendations = {
+    presupuesto: {
+      best: 'Solicitar presupuesto',
+      alt: 'Pedir valoración sin compromiso',
+      micro: 'Respondemos en menos de 24 h laborables.',
+      why: 'Explica con claridad qué recibe el usuario tras pulsar y funciona bien en reformas, consultoría, diseño o servicios B2B.',
+    },
+    cita: {
+      best: 'Reservar primera cita',
+      alt: 'Elegir fecha y hora',
+      micro: 'Confirmación rápida y cambio de hora sin coste.',
+      why: 'En clínicas, restaurantes o asesorías, hablar directamente de la cita o reserva evita ambigüedad.',
+    },
+    urgente: {
+      best: 'Llamar ahora',
+      alt: 'Atención telefónica directa',
+      micro: 'Horario real de atención visible junto al botón.',
+      why: 'Cuando existe prisa, un botón `tel:` en móvil ahorra pasos y reduce el abandono.',
+    },
+    duda: {
+      best: 'Escribir por WhatsApp',
+      alt: 'Hacer una pregunta rápida',
+      micro: 'Atención de lunes a viernes en horario comercial.',
+      why: 'Solo recomendable si puedes responder en poco tiempo; en caso contrario, usa un formulario breve.',
+    },
+  };
+
+  const weakWords = ['enviar', 'clic', 'click', 'aquí', 'aqui', 'más información', 'mas informacion', 'ok', 'continuar', 'ver'];
+
+  function evaluateCustom(text) {
+    const clean = text.trim();
+    const lower = clean.toLowerCase();
+    if (!clean) return { tone: 'warn', label: 'Sin texto propio', msg: 'Introduce un texto si quieres revisarlo junto a las recomendaciones.' };
+    if (weakWords.some((w) => lower === w || lower.startsWith('haz clic'))) {
+      return {
+        tone: 'danger',
+        label: 'Demasiado genérico',
+        msg: `«${clean}» describe la mecánica del clic, no el beneficio. Prueba a sustituirlo por una acción concreta.`,
+      };
+    }
+    if (clean.split(/\s+/).length > 5) {
+      return {
+        tone: 'warn',
+        label: 'Algo largo para un botón',
+        msg: `«${clean}» puede partirse en dos líneas en móvil. Intenta dejarlo en 2 a 4 palabras y pasa el resto al microtexto debajo.`,
+      };
+    }
+    return {
+      tone: 'ok',
+      label: 'Buen punto de partida',
+      msg: `«${clean}» es conciso. Comprueba que coincida con lo que ocurre justo después de pulsarlo.`,
+    };
+  }
+
+  function render() {
+    const rec = recommendations[goalEl.value];
+    const placeAdvice = {
+      hero: 'En el bloque inicial acompáñalo solo de un enlace secundario discreto para no competir por la atención.',
+      servicio: 'Justo después de explicar entregables y beneficios es cuando el interés es más alto.',
+      cierre: 'En el cierre añade teléfono o correo visible junto al botón para quien prefiera otro canal.',
+    }[placeEl.value];
+
+    const check = evaluateCustom(customEl.value);
+    const badgeColor =
+      check.tone === 'ok'
+        ? 'text-[var(--color-ok)]'
+        : check.tone === 'danger'
+          ? 'text-[var(--color-danger)]'
+          : 'text-[var(--color-warn)]';
+
+    outEl.innerHTML = `
+      <p class="text-xs font-medium text-[var(--color-brand)]">Comparativa directa</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--color-border)] bg-white p-4">
+          <span class="text-xs font-semibold ${badgeColor}">Tu opción · ${check.label}</span>
+          <div class="mt-3">
+            <span class="inline-flex rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-800">${customEl.value.trim() || 'Tu botón'}</span>
+          </div>
+          <p class="mt-3 text-xs leading-relaxed text-[var(--color-ink-secondary)]">${check.msg}</p>
+        </div>
+        <div class="rounded-lg border border-[var(--color-brand)]/40 bg-white p-4">
+          <span class="text-xs font-semibold text-[var(--color-ok)]">Recomendación más clara</span>
+          <div class="mt-3">
+            <span class="inline-flex rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white">${rec.best}</span>
+          </div>
+          <p class="mt-1.5 text-xs text-[var(--color-ink-muted)]">${rec.micro}</p>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--color-ink-secondary)]">Alternativa: <strong>${rec.alt}</strong>. ${rec.why}</p>
+        </div>
+      </div>
+      <div class="mt-4 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-ink-secondary)]">
+        <strong>Sobre la ubicación elegida:</strong> ${placeAdvice}
+      </div>
+    `;
+  }
+
+  btnEl.addEventListener('click', render);
+  goalEl.addEventListener('change', render);
+  placeEl.addEventListener('change', render);
+  customEl.addEventListener('input', render);
+  render();
+</script>

@@ -1,43 +1,28 @@
-# Astro Starter Kit: Minimal
+# Cómo crear la web de tu negocio y conseguir clientes
+
+Curso práctico y gratuito de **Academia Webgae** ([Webgae.com](https://webgae.com/)), desarrollado con **Astro**, **HTML semántico**, **CSS moderno (Tailwind v4)** y **JavaScript nativo**, preparado para publicación estática en **GitHub Pages**.
+
+## Contenido incluido
+
+- **12 módulos completos** en Markdown (`src/content/modulos/`), empezando por **Fundamentos para tener una web** (dominio, hosting, DNS, correo profesional, SSL, proveedores y propiedad de los servicios), cada uno con objetivos, teoría accesible, ejemplos de distintos sectores, actividad práctica, fuentes oficiales y autoevaluación interactiva con soluciones razonadas.
+- **8 herramientas interactivas** en JavaScript nativo sin backend ni APIs externas (`src/components/tools/`).
+- **11 recursos descargables** en formato Markdown (`.md`) y vista HTML imprimible/PDF (`src/lib/resources.ts` + `src/pages/descargas/[fileName].ts`).
+- **Panel del alumno** y **Proyecto final** con 13 entregables y rúbrica, guardados localmente en `localStorage`.
+- **Buscador nativo** alimentado por `search-index.json` generado en tiempo de compilación.
+- **SEO técnico**: `<title>`, meta descripción, canonical, Open Graph, Twitter Card, datos estructurados JSON-LD, `robots.txt` y `sitemap.xml`.
+
+## Comandos locales
 
 ```sh
-npm create astro@latest -- --template minimal
+npm install
+npm run dev      # Inicia en http://0.0.0.0:3000
+npm run build    # Genera la versión estática en ./dist/
+npm run preview  # Previsualiza la compilación
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Despliegue en GitHub Pages
 
-## 🚀 Project Structure
+El repositorio configurado es `ximosa/curso-crear-la-web-de-tu-negocio` (`https://ximosa.github.io/curso-crear-la-web-de-tu-negocio/`).
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- El archivo `.github/workflows/deploy.yml` ejecuta `DEPLOY_TARGET=gh-pages npm run build` para aplicar automáticamente la ruta base `/curso-crear-la-web-de-tu-negocio`.
+- En desarrollo y previsualización local, la ruta base es `/`.

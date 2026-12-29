@@ -1,0 +1,114 @@
+---
+// Herramienta 5: Evaluador de confianza (checklist interactivo con recomendaciones)
+const items = [
+  { id: 't1', group: 'Identidad real', label: 'Muestras quién está detrás del negocio con nombres y papel real.', rec: 'Añade una presentación breve de las personas responsables y evita textos anónimos.' },
+  { id: 't2', group: 'Identidad real', label: 'Tienes fotografías propias del local, equipo o trabajo (no solo banco de imágenes).', rec: 'Haz 5–6 fotos sencillas con buena luz natural de tu espacio o proceso de trabajo.' },
+  { id: 't3', group: 'Contacto', label: 'El teléfono es visible y pulsable desde móvil (tel:) junto a un correo con dominio propio.', rec: 'Muestra tu teléfono en texto real y utiliza un correo tipo hola@tudominio.es.' },
+  { id: 't4', group: 'Contacto', label: 'Se indica ciudad, dirección física (si atiendes al público) y horario real.', rec: 'Añade tu zona de actuación y horario en la página de contacto y en el pie de página.' },
+  { id: 't5', group: 'Pruebas', label: 'Incluyes reseñas auténticas verificables o testimonios reales autorizados.', rec: 'Enlaza a tus reseñas reales de Google Business Profile o pide autorización escrita antes de citar clientes.' },
+  { id: 't6', group: 'Pruebas', label: 'Enseñas proyectos, casos o ejemplos explicando el trabajo realizado.', rec: 'Documenta al menos 2–3 trabajos reales con contexto, qué se hizo y resultado observable.' },
+  { id: 't7', group: 'Acreditaciones', label: 'Cuando procede, muestras titulación, número de colegiado o certificaciones verificables.', rec: 'Incluye registro profesional o certificaciones oficiales indicando siempre la entidad emisora.' },
+  { id: 't8', group: 'Transparencia', label: 'Explicas criterios de presupuesto, cancelación o plazo habitual de respuesta.', rec: 'Aclara en 2 líneas qué ocurre tras contactar y si la primera valoración tiene coste o no.' },
+  { id: 't9', group: 'Seguridad y legal', label: 'La web funciona con HTTPS (candado) y sin enlaces rotos ni fechas antiguas.', rec: 'Activa el certificado SSL/HTTPS y revisa enlaces, copyright y horarios al menos cada trimestre.' },
+  { id: 't10', group: 'Seguridad y legal', label: 'Están accesibles Aviso legal, Privacidad y Cookies cuando correspondan en España.', rec: 'Revisa los textos legales con asesoría o las guías de la AEPD y el BOE según tu actividad.' },
+];
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-trust>
+  <div class="grid gap-8 lg:grid-cols-12">
+    <div class="lg:col-span-7 space-y-2.5">
+      <p class="text-sm text-[var(--color-ink-secondary)]">Marca únicamente los elementos que <strong>ya existen y son verificables</strong> en tu web actual o en tu borrador.</p>
+      <div class="mt-4 divide-y divide-[var(--color-border)] rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)]">
+        {items.map((item) => (
+          <label class="flex cursor-pointer items-start gap-3 p-3.5 hover:bg-white transition-colors">
+            <input
+              type="checkbox"
+              class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]"
+              data-trust-check
+              data-group={item.group}
+              data-rec={item.rec}
+              data-label={item.label}
+            />
+            <span class="text-sm leading-snug text-[var(--color-ink)]">
+              <span class="block text-xs text-[var(--color-ink-muted)]">{item.group}</span>
+              {item.label}
+            </span>
+          </label>
+        ))}
+      </div>
+      <div class="pt-2 flex flex-wrap gap-3">
+        <button type="button" id="trust-reset" class="rounded-lg border border-[var(--color-border)] bg-white px-4 py-2 text-sm font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)]">
+          Desmarcar todo
+        </button>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5">
+      <div class="sticky top-24 rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-5">
+        <p class="text-xs font-medium text-[var(--color-brand)]">Resultado orientativo</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="trust-score" class="font-display text-4xl font-semibold text-[var(--color-ink)] tabular-nums">0/10</span>
+          <span id="trust-level" class="text-sm font-semibold text-[var(--color-danger)]">Confianza inicial baja</span>
+        </div>
+        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--color-border)]" aria-hidden="true">
+          <div id="trust-bar" class="h-full rounded-full bg-[var(--color-brand)] transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <p id="trust-summary" class="mt-3 text-sm leading-relaxed text-[var(--color-ink-secondary)]"></p>
+
+        <h3 class="mt-5 border-t border-[var(--color-border)] pt-4 text-sm font-semibold text-[var(--color-ink)]">Prioridades recomendadas</h3>
+        <ul id="trust-recs" class="mt-2.5 space-y-2.5 text-sm text-[var(--color-ink-secondary)]"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const checks = Array.from(document.querySelectorAll('[data-trust-check]'));
+  const scoreEl = document.getElementById('trust-score');
+  const levelEl = document.getElementById('trust-level');
+  const barEl = document.getElementById('trust-bar');
+  const summaryEl = document.getElementById('trust-summary');
+  const recsEl = document.getElementById('trust-recs');
+  const resetBtn = document.getElementById('trust-reset');
+
+  function updateTrust() {
+    const total = checks.length;
+    const done = checks.filter((c) => c.checked).length;
+    const pct = Math.round((done / total) * 100);
+    scoreEl.textContent = `${done}/${total}`;
+    barEl.style.width = `${pct}%`;
+
+    if (done <= 3) {
+      levelEl.textContent = 'Confianza inicial baja';
+      levelEl.className = 'text-sm font-semibold text-[var(--color-danger)]';
+      summaryEl.textContent = 'Un visitante nuevo puede dudar antes de dejar sus datos. Empieza por identidad real, fotos propias y contacto visible.';
+    } else if (done <= 7) {
+      levelEl.textContent = 'Base razonable, con margen de mejora';
+      levelEl.className = 'text-sm font-semibold text-[var(--color-warn)]';
+      summaryEl.textContent = 'Transmites presencia real, pero reforzar pruebas verificables y transparencia reducirá aún más las dudas previas.';
+    } else {
+      levelEl.textContent = 'Credibilidad sólida y verificable';
+      levelEl.className = 'text-sm font-semibold text-[var(--color-ok)]';
+      summaryEl.textContent = 'Tu web ofrece señales claras de seguridad y transparencia. Mantén reseñas, horarios y enlaces actualizados.';
+    }
+
+    const pending = checks.filter((c) => !c.checked).slice(0, 4);
+    recsEl.innerHTML = pending.length
+      ? pending
+          .map(
+            (c) => `<li class="rounded-lg border border-[var(--color-border)] bg-white p-3">
+              <span class="block text-xs font-semibold text-[var(--color-ink-muted)]">${c.getAttribute('data-group')}</span>
+              <span class="mt-0.5 block text-xs leading-relaxed text-[var(--color-ink-secondary)]">${c.getAttribute('data-rec')}</span>
+            </li>`
+          )
+          .join('')
+      : '<li class="text-sm font-medium text-[var(--color-ok)]">Has cubierto todos los puntos de este checklist. Revisa que todo sea real y verificable.</li>';
+  }
+
+  checks.forEach((c) => c.addEventListener('change', updateTrust));
+  resetBtn.addEventListener('click', () => {
+    checks.forEach((c) => (c.checked = false));
+    updateTrust();
+  });
+  updateTrust();
+</script>

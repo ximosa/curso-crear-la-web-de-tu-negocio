@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/url';
+
+const fields = [
+  { id: 'negocio', label: '1. Descripción del negocio', placeholder: 'Nombre comercial, actividad, ciudad/ámbito y tipo de web (corporativa, landing page o tienda online).' },
+  { id: 'publico', label: '2. Público objetivo', placeholder: 'Perfil realista de cliente ideal, en qué momento te busca y qué objeciones suele tener.' },
+  { id: 'propuesta', label: '3. Propuesta de valor', placeholder: 'Frase principal clara combinando qué haces, para quién y qué hecho real te diferencia.' },
+  { id: 'objetivo', label: '4. Objetivo comercial de la web', placeholder: 'Una acción principal (ej. solicitar presupuesto o reservar cita) y una secundaria opcional.' },
+  { id: 'arquitectura', label: '5. Arquitectura de páginas', placeholder: 'Menú principal (5–6 enlaces), servicios individuales, páginas de apoyo y enlaces legales en el pie.' },
+  { id: 'inicio', label: '6. Estructura de la página de inicio', placeholder: 'Orden de los bloques desde el titular inicial hasta el cierre con datos de contacto.' },
+  { id: 'servicios', label: '7. Descripción de servicios', placeholder: 'Borrador comercial de tu servicio principal: problema, qué incluye, beneficios, proceso y orientación de precio.' },
+  { id: 'confianza', label: '8. Elementos de confianza', placeholder: 'Fotos propias previstas, datos reales, equipo, acreditaciones verificables y reseñas auténticas.' },
+  { id: 'cta', label: '9. Llamadas a la acción', placeholder: 'Textos exactos de los botones, ubicación y microtexto que reduce dudas.' },
+  { id: 'formulario', label: '10. Formulario de contacto', placeholder: 'Campos mínimos elegidos, primera capa informativa de privacidad y mensaje de confirmación post-envío.' },
+  { id: 'seo', label: '11. Estrategia SEO local', placeholder: '5 búsquedas reales, título y meta descripción de portada y servicio principal, y mejoras en Google Business Profile.' },
+  { id: 'medicion', label: '12. Plan de medición', placeholder: 'Configuración prevista de Search Console, analítica con consentimiento cuando proceda y 5 indicadores mensuales.' },
+  { id: 'checklist', label: '13. Lista previa a la publicación', placeholder: 'Comprobaciones pendientes de móvil, velocidad, accesibilidad básica, enlaces, HTTPS y textos legales.' },
+];
+
+const rubric = [
+  { criterion: 'Claridad estratégica y propuesta de valor', init: 'Frases genéricas; cuesta entender qué vende.', good: 'Servicio, público y objetivo principal claros.', top: 'Supera la prueba de 5 segundos con diferenciación verificable.' },
+  { criterion: 'Arquitectura y servicios', init: 'Menú confuso o servicios demasiado breves.', good: 'Menú de 5–6 ítems y servicios bien descritos.', top: 'Cada servicio resuelve objeciones, muestra pasos y enlaza al CTA.' },
+  { criterion: 'Confianza y captación', init: 'Faltan datos reales o el formulario es excesivo.', good: 'Contacto visible, CTA claro y formulario breve.', top: 'Pruebas verificables junto a cada promesa y respuesta clara post-envío.' },
+  { criterion: 'SEO local, UX y rigor legal', init: 'Títulos vacíos, fallos móviles o pruebas inventadas.', good: 'Metadatos locales naturales y revisión móvil.', top: 'Coherencia con Google Business Profile, accesibilidad AA y plan mensual.' },
+];
+---
+
+<BaseLayout
+  title="Proyecto final · Plan completo de tu web comercial"
+  description="Completa los 13 entregables de tu web comercial con autoguardado en localStorage, descarga en Markdown, versión imprimible en PDF y rúbrica de evaluación."
+  path="/proyecto-final/"
+>
+  <section class="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="no-print flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-2xl">
+        <p class="text-xs font-medium text-[var(--color-brand)]">Entregable final del curso</p>
+        <h1 class="mt-2 font-display text-3xl font-semibold text-[var(--color-ink)] sm:text-4xl">
+          Proyecto final
+        </h1>
+        <p class="mt-3 text-base text-[var(--color-ink-secondary)]">
+          Redacta el plan completo de la web de tu negocio. Todo se guarda automáticamente en tu navegador y puedes exportarlo cuando termines.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
+        <button
+          type="button"
+          id="pf-download-md"
+          class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] whitespace-nowrap"
+        >
+          Descargar plan (.md)
+        </button>
+        <button
+          type="button"
+          id="pf-print"
+          class="inline-flex items-center justify-center rounded-lg border border-[var(--color-border-strong)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-subtle)] whitespace-nowrap"
+        >
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="no-print mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-white px-5 py-3.5 text-sm">
+      <span id="pf-progress-label" class="font-semibold text-[var(--color-ink)] tabular-nums">0 de 13 bloques completados</span>
+      <span id="pf-save-status" class="text-xs text-[var(--color-ink-muted)]" role="status" aria-live="polite">Autoguardado activo en localStorage.</span>
+    </div>
+
+    <form id="pf-form" class="print-sheet mt-8 space-y-5">
+      {fields.map((f) => (
+        <div class="rounded-xl border border-[var(--color-border)] bg-white p-5">
+          <label for={`pf-${f.id}`} class="block text-sm font-semibold text-[var(--color-ink)]">
+            {f.label}
+          </label>
+          <textarea
+            id={`pf-${f.id}`}
+            data-pf-field={f.id}
+            data-pf-label={f.label}
+            rows="3"
+            placeholder={f.placeholder}
+            class="mt-2.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-canvas)] p-3 text-sm leading-relaxed text-[var(--color-ink)] focus:bg-white"
+          ></textarea>
+        </div>
+      ))}
+    </form>
+
+    <!-- Rúbrica de evaluación -->
+    <section class="mt-12 rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8">
+      <p class="text-xs font-medium text-[var(--color-brand)]">Autoevaluación final</p>
+      <h2 class="mt-1 font-display text-2xl font-semibold text-[var(--color-ink)]">Rúbrica de evaluación</h2>
+      <div class="mt-5 overflow-x-auto">
+        <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+          <thead class="bg-[var(--color-surface-subtle)] text-xs font-semibold text-[var(--color-ink)]">
+            <tr>
+              <th class="p-3 border border-[var(--color-border)]">Criterio</th>
+              <th class="p-3 border border-[var(--color-border)]">Inicial</th>
+              <th class="p-3 border border-[var(--color-border)]">Adecuado</th>
+              <th class="p-3 border border-[var(--color-border)]">Sobresaliente</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rubric.map((r) => (
+              <tr>
+                <td class="p-3 border border-[var(--color-border)] font-semibold text-[var(--color-ink)]">{r.criterion}</td>
+                <td class="p-3 border border-[var(--color-border)] text-[var(--color-ink-secondary)]">{r.init}</td>
+                <td class="p-3 border border-[var(--color-border)] text-[var(--color-ink-secondary)]">{r.good}</td>
+                <td class="p-3 border border-[var(--color-border)] text-[var(--color-ink-secondary)]">{r.top}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="no-print mt-6 flex flex-wrap gap-3 text-sm">
+        <a href={withBase('/herramientas/auditoria-comercial-web/')} class="font-semibold text-[var(--color-brand)] underline underline-offset-4">
+          Pasar la Auditoría comercial web
+        </a>
+        <a href={withBase('/recursos/plan-lanzamiento-web/')} class="text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)] underline underline-offset-4">
+          Abrir Plan de lanzamiento
+        </a>
+      </div>
+    </section>
+  </section>
+</BaseLayout>
+
+<script>
+  const storageKey = 'webgae_curso_project_v1';
+  const inputs = Array.from(document.querySelectorAll('[data-pf-field]'));
+  const progressEl = document.getElementById('pf-progress-label');
+  const statusEl = document.getElementById('pf-save-status');
+
+  function readData() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function updateCount() {
+    const done = inputs.filter((el) => el.value.trim().length > 0).length;
+    progressEl.textContent = `${done} de ${inputs.length} bloques completados`;
+  }
+
+  const initial = readData();
+  inputs.forEach((el) => {
+    const id = el.getAttribute('data-pf-field');
+    if (typeof initial[id] === 'string') el.value = initial[id];
+    el.addEventListener('input', () => {
+      const data = readData();
+      data[id] = el.value;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(data));
+        statusEl.textContent = 'Cambios guardados automáticamente.';
+      } catch {
+        statusEl.textContent = 'No se pudo guardar en este navegador.';
+      }
+      updateCount();
+    });
+  });
+  updateCount();
+
+  document.getElementById('pf-download-md').addEventListener('click', () => {
+    const lines = [
+      '# Proyecto final — Plan completo de web comercial',
+      '**Curso:** Cómo crear la web de tu negocio y conseguir clientes — Academia Webgae (https://webgae.com/)',
+      '',
+    ];
+    inputs.forEach((el) => {
+      lines.push(`## ${el.getAttribute('data-pf-label')}`);
+      lines.push(el.value.trim() || '_(Pendiente de completar)_');
+      lines.push('');
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'proyecto-final-web-negocio.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('pf-print').addEventListener('click', () => window.print());
+</script>

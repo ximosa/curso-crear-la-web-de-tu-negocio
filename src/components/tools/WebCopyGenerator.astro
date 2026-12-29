@@ -1,0 +1,156 @@
+---
+// Herramienta 3: Generador de textos para la web sin IA (plantillas guiadas en JS nativo)
+---
+
+<div class="rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" data-tool-copy>
+  <form id="copy-form" class="grid gap-5 sm:grid-cols-2" novalidate>
+    <div>
+      <label for="cp-service" class="block text-sm font-semibold text-[var(--color-ink)]">Servicio principal *</label>
+      <input id="cp-service" type="text" required value="Reformas de cocinas y baños" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm" />
+    </div>
+    <div>
+      <label for="cp-city" class="block text-sm font-semibold text-[var(--color-ink)]">Ciudad o ámbito *</label>
+      <input id="cp-city" type="text" required value="Bilbao y alrededores" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm" />
+    </div>
+    <div>
+      <label for="cp-pain" class="block text-sm font-semibold text-[var(--color-ink)]">Preocupación frecuente del cliente *</label>
+      <input id="cp-pain" type="text" required value="retrasos, imprevistos y falta de coordinación entre gremios" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm" />
+    </div>
+    <div>
+      <label for="cp-proof" class="block text-sm font-semibold text-[var(--color-ink)]">Cómo lo hacéis vosotros (hecho concreto) *</label>
+      <input id="cp-proof" type="text" required value="presupuesto desglosado, calendario por escrito y un único responsable" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] px-3.5 py-2.5 text-sm" />
+    </div>
+    <div>
+      <label for="cp-tone" class="block text-sm font-semibold text-[var(--color-ink)]">Tono de redacción</label>
+      <select id="cp-tone" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm">
+        <option value="directo">Directo y práctico</option>
+        <option value="cercano">Cercano y tranquilizador</option>
+        <option value="tecnico">Sobrio y profesional</option>
+      </select>
+    </div>
+    <div>
+      <label for="cp-cta" class="block text-sm font-semibold text-[var(--color-ink)]">Acción deseada</label>
+      <select id="cp-cta" class="mt-1.5 w-full rounded-lg border border-[var(--color-border-strong)] bg-white px-3.5 py-2.5 text-sm">
+        <option value="Solicitar presupuesto">Solicitar presupuesto</option>
+        <option value="Reservar una cita">Reservar una cita</option>
+        <option value="Agendar una llamada">Agendar una llamada</option>
+        <option value="Llamar ahora">Llamar ahora</option>
+      </select>
+    </div>
+
+    <div class="sm:col-span-2 flex flex-wrap gap-3">
+      <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] transition-colors">
+        Generar textos base
+      </button>
+      <button type="button" id="cp-copy-all" class="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] transition-colors">
+        Copiar todo
+      </button>
+      <span id="cp-status" class="self-center text-sm text-[var(--color-ok)]" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+
+  <div id="cp-error" class="mt-4 hidden rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-4 py-3 text-sm text-[var(--color-danger)]" role="alert"></div>
+
+  <div id="cp-output" class="mt-8 grid gap-4 border-t border-[var(--color-border)] pt-6 md:grid-cols-2"></div>
+</div>
+
+<script>
+  const form = document.getElementById('copy-form');
+  const errEl = document.getElementById('cp-error');
+  const outEl = document.getElementById('cp-output');
+  const copyAllBtn = document.getElementById('cp-copy-all');
+  const statusEl = document.getElementById('cp-status');
+  let fullCopyText = '';
+
+  function buildCopy() {
+    const service = document.getElementById('cp-service').value.trim();
+    const city = document.getElementById('cp-city').value.trim();
+    const pain = document.getElementById('cp-pain').value.trim();
+    const proof = document.getElementById('cp-proof').value.trim();
+    const tone = document.getElementById('cp-tone').value;
+    const cta = document.getElementById('cp-cta').value;
+
+    if (!service || !city || !pain || !proof) {
+      errEl.textContent = 'Rellena todos los campos marcados con asterisco para redactar los textos.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+
+    const templates = {
+      directo: {
+        h1: `${service} en ${city}`,
+        sub: `Evita ${pain}. Trabajamos con ${proof} para que sepas exactamente qué esperar desde el primer día.`,
+        desc: `Nos encargamos de ${service.toLowerCase()} en ${city} pensando en quienes quieren evitar ${pain}. Antes de empezar definimos el alcance, los tiempos y las condiciones mediante ${proof}. Cuéntanos tu caso y te explicaremos el siguiente paso sin compromiso.`,
+        micro: 'Respondemos en menos de 24 horas laborables. Sin compromisos ni llamadas insistentes.',
+      },
+      cercano: {
+        h1: `${service} en ${city}, explicado de forma sencilla`,
+        sub: `Sabemos que suelen preocupar ${pain}. Por eso te acompañamos con ${proof}.`,
+        desc: `Cuando necesitas ${service.toLowerCase()}, lo último que apetece es lidiar con ${pain}. En ${city} trabajamos paso a paso, escuchando lo que necesitas y apoyándonos en ${proof} para que tomes decisiones con calma y claridad.`,
+        micro: 'Primera consulta breve para entender tu caso y resolver dudas.',
+      },
+      tecnico: {
+        h1: `${service} profesional en ${city}`,
+        sub: `Planificación rigurosa y ${proof} para reducir ${pain}.`,
+        desc: `Ofrecemos ${service.toLowerCase()} en ${city} con un método orientado a prevenir ${pain}. Cada proyecto se documenta mediante ${proof}, facilitando el seguimiento del calendario, los entregables y la inversión acordada.`,
+        micro: 'Solicita una valoración inicial detallada para tu proyecto.',
+      },
+    };
+
+    const t = templates[tone];
+    const seoTitle = `${service} en ${city} | [Tu negocio]`;
+    const seoDesc = `${service} en ${city}. Trabajamos con ${proof} para evitar ${pain}. ${cta}.`;
+
+    fullCopyText = [
+      `Titular principal (H1): ${t.h1}`,
+      `Subtítulo: ${t.sub}`,
+      `Descripción del servicio: ${t.desc}`,
+      `Botón principal (CTA): ${cta}`,
+      `Microtexto bajo el botón: ${t.micro}`,
+      `Título SEO sugerido: ${seoTitle}`,
+      `Meta descripción sugerida: ${seoDesc}`,
+    ].join('\n\n');
+
+    const blocks = [
+      { title: 'Titular principal (H1)', body: t.h1, note: 'Bloque superior de la portada' },
+      { title: 'Subtítulo de apoyo', body: t.sub, note: '1–2 frases bajo el titular' },
+      { title: 'Descripción comercial del servicio', body: t.desc, note: 'Editable para tu página de servicio', span: true },
+      { title: 'Llamada a la acción + microtexto', body: `[Botón] ${cta}\n${t.micro}`, note: 'Usa el mismo texto en toda la página' },
+      { title: 'SEO sugerido (Title + Meta Description)', body: `${seoTitle} (${seoTitle.length} caracteres)\n\n${seoDesc} (${seoDesc.length} caracteres)`, note: 'Recuerda sustituir [Tu negocio] por tu marca real' },
+    ];
+
+    outEl.innerHTML = blocks
+      .map(
+        (b) => `
+        <div class="${b.span ? 'md:col-span-2' : ''} rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-4">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="text-sm font-semibold text-[var(--color-ink)]">${b.title}</h3>
+            <span class="text-xs text-[var(--color-ink-muted)]">${b.note}</span>
+          </div>
+          <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--color-ink-secondary)]">${b.body}</p>
+        </div>`
+      )
+      .join('');
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    buildCopy();
+    statusEl.textContent = 'Textos generados. Adáptalos a tu voz real.';
+    setTimeout(() => (statusEl.textContent = ''), 2500);
+  });
+
+  copyAllBtn.addEventListener('click', async () => {
+    if (!fullCopyText) buildCopy();
+    try {
+      await navigator.clipboard.writeText(fullCopyText);
+      statusEl.textContent = 'Textos copiados al portapapeles.';
+    } catch {
+      statusEl.textContent = 'No se pudo copiar automáticamente.';
+    }
+    setTimeout(() => (statusEl.textContent = ''), 2500);
+  });
+
+  buildCopy();
+</script>

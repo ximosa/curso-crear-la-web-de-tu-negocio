@@ -1,0 +1,164 @@
+---
+interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface Props {
+  moduleSlug: string;
+  questions: QuizQuestion[];
+}
+
+const { moduleSlug, questions } = Astro.props;
+---
+
+<section class="mt-12 rounded-xl border border-[var(--color-border)] bg-white p-6 sm:p-8" aria-labelledby="quiz-heading" data-quiz-root={moduleSlug}>
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+    <div>
+      <p class="text-xs font-medium text-[var(--color-brand)]">Autoevaluación</p>
+      <h2 id="quiz-heading" class="mt-1 font-display text-2xl font-semibold text-[var(--color-ink)]">
+        Comprueba lo aprendido
+      </h2>
+    </div>
+    <p class="text-sm text-[var(--color-ink-muted)] tabular-nums" data-quiz-score>
+      {questions.length} preguntas con solución razonada
+    </p>
+  </div>
+
+  <div class="mt-6 space-y-6">
+    {questions.map((q, qIdx) => (
+      <fieldset
+        class="rounded-lg border border-[var(--color-border)] bg-[var(--color-canvas)] p-5"
+        data-quiz-question={qIdx}
+        data-correct-index={q.correctIndex}
+        data-explanation={q.explanation}
+      >
+        <legend class="text-sm font-semibold text-[var(--color-ink)] leading-snug">
+          {qIdx + 1}. {q.question}
+        </legend>
+        <div class="mt-4 space-y-2">
+          {q.options.map((opt, oIdx) => (
+            <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-[var(--color-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--color-ink-secondary)] hover:border-[var(--color-border-strong)] transition-colors">
+              <input
+                type="radio"
+                name={`quiz-${moduleSlug}-${qIdx}`}
+                value={oIdx}
+                class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]"
+              />
+              <span>{opt}</span>
+            </label>
+          ))}
+        </div>
+        <div class="mt-3 hidden rounded-lg border px-3.5 py-3 text-sm" data-quiz-feedback role="status" aria-live="polite"></div>
+      </fieldset>
+    ))}
+  </div>
+
+  <div class="mt-6 flex flex-wrap items-center gap-3">
+    <button
+      type="button"
+      data-quiz-check
+      class="inline-flex items-center justify-center rounded-lg bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-brand-hover)] transition-colors"
+    >
+      Corregir respuestas
+    </button>
+    <button
+      type="button"
+      data-quiz-reset
+      class="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-subtle)] transition-colors"
+    >
+      Reiniciar test
+    </button>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('[data-quiz-root]').forEach((root) => {
+    const slug = root.getAttribute('data-quiz-root');
+    const scoreEl = root.querySelector('[data-quiz-score]');
+    const checkBtn = root.querySelector('[data-quiz-check]');
+    const resetBtn = root.querySelector('[data-quiz-reset]');
+    const fieldsets = root.querySelectorAll('[data-quiz-question]');
+    const storageKey = 'webgae_curso_quiz_v1';
+
+    function readScores() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveScore(correct, total) {
+      try {
+        const all = readScores();
+        all[slug] = { correct, total, updatedAt: new Date().toISOString() };
+        localStorage.setItem(storageKey, JSON.stringify(all));
+      } catch {
+        // Sin bloqueo si localStorage está deshabilitado
+      }
+    }
+
+    if (checkBtn) {
+      checkBtn.addEventListener('click', () => {
+        let correct = 0;
+        let answered = 0;
+
+        fieldsets.forEach((fs) => {
+          const expected = Number(fs.getAttribute('data-correct-index'));
+          const explanation = fs.getAttribute('data-explanation') || '';
+          const feedback = fs.querySelector('[data-quiz-feedback]');
+          const selected = fs.querySelector('input[type="radio"]:checked');
+          if (!feedback) return;
+
+          if (!selected) {
+            feedback.className = 'mt-3 rounded-lg border border-[var(--color-warn)]/30 bg-[var(--color-warn-soft)] px-3.5 py-3 text-sm text-[var(--color-warn)]';
+            feedback.innerHTML = '<strong>Sin responder:</strong> selecciona una opción para comprobar la solución razonada.';
+            feedback.classList.remove('hidden');
+            return;
+          }
+
+          answered++;
+          const picked = Number(selected.value);
+          if (picked === expected) {
+            correct++;
+            feedback.className = 'mt-3 rounded-lg border border-[var(--color-ok)]/30 bg-[var(--color-ok-soft)] px-3.5 py-3 text-sm text-[var(--color-ok)]';
+            feedback.innerHTML = `<strong>Correcto.</strong> ${explanation}`;
+          } else {
+            feedback.className = 'mt-3 rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] px-3.5 py-3 text-sm text-[var(--color-danger)]';
+            feedback.innerHTML = `<strong>Revisa esta respuesta.</strong> ${explanation}`;
+          }
+          feedback.classList.remove('hidden');
+        });
+
+        if (scoreEl) {
+          scoreEl.textContent =
+            answered === fieldsets.length
+              ? `Resultado: ${correct} de ${fieldsets.length} aciertos`
+              : `Respondidas ${answered}/${fieldsets.length} · Aciertos: ${correct}`;
+        }
+        if (answered === fieldsets.length) {
+          saveScore(correct, fieldsets.length);
+        }
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        fieldsets.forEach((fs) => {
+          fs.querySelectorAll('input[type="radio"]').forEach((r) => (r.checked = false));
+          const feedback = fs.querySelector('[data-quiz-feedback]');
+          if (feedback) {
+            feedback.classList.add('hidden');
+            feedback.textContent = '';
+          }
+        });
+        if (scoreEl) {
+          scoreEl.textContent = `${fieldsets.length} preguntas con solución razonada`;
+        }
+      });
+    }
+  });
+</script>

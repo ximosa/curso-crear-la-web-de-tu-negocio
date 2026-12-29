@@ -1,0 +1,61 @@
+---
+import { withBase, COURSE_META, OFFICIAL_SOURCES } from '../lib/url';
+---
+
+<footer class="mt-auto border-t border-[var(--color-border)] bg-white">
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="grid gap-10 md:grid-cols-12">
+      <div class="md:col-span-5">
+        <a href={withBase('/')} class="font-display text-lg font-semibold text-[var(--color-ink)]">
+          {COURSE_META.brand}
+        </a>
+        <p class="mt-3 max-w-md text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+          Iniciativa educativa de <a href={COURSE_META.officialUrl} target="_blank" rel="noopener noreferrer" class="font-medium text-[var(--color-brand)] underline underline-offset-4">Webgae.com</a> dedicada a enseñar cómo planificar, estructurar y mejorar páginas web comerciales para autónomos, emprendedores y pequeñas empresas.
+        </p>
+        <p class="mt-3 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+          Nota: este curso se publica como recurso formativo abierto de Academia Webgae; actualmente no existe una sección independiente <code>/academia</code> publicada en webgae.com, por lo que el enlace oficial apunta al sitio principal de Webgae.com.
+        </p>
+      </div>
+
+      <div class="md:col-span-3">
+        <h2 class="text-sm font-semibold text-[var(--color-ink)]">Curso</h2>
+        <ul class="mt-3 space-y-2 text-sm text-[var(--color-ink-secondary)]">
+          <li><a href={withBase('/modulos/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-4">Programa completo</a></li>
+          <li><a href={withBase('/panel/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-4">Panel del alumno</a></li>
+          <li><a href={withBase('/herramientas/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-4">Herramientas interactivas</a></li>
+          <li><a href={withBase('/recursos/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-4">Recursos descargables</a></li>
+          <li><a href={withBase('/proyecto-final/')} class="hover:text-[var(--color-ink)] hover:underline underline-offset-4">Proyecto final</a></li>
+        </ul>
+      </div>
+
+      <div class="md:col-span-4">
+        <h2 class="text-sm font-semibold text-[var(--color-ink)]">Fuentes oficiales de referencia</h2>
+        <ul class="mt-3 grid grid-cols-1 gap-2 text-sm text-[var(--color-ink-secondary)] sm:grid-cols-2">
+          {OFFICIAL_SOURCES.map((source) => (
+            <li>
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-[var(--color-ink)] hover:underline underline-offset-4"
+              >
+                {source.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-10 flex flex-col gap-3 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        © 2026 {COURSE_META.brand} · Un proyecto de{' '}
+        <a href={COURSE_META.officialUrl} target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-[var(--color-ink)]">
+          Webgae.com
+        </a>
+        . Los ejemplos de negocios ficticios se señalan como ejemplos didácticos.
+      </p>
+      <p>Progreso guardado únicamente en tu navegador (localStorage).</p>
+    </div>
+  </div>
+</footer>
